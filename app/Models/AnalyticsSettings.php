@@ -13,6 +13,10 @@ use Illuminate\Database\Eloquent\Model;
  * Tracking (the analytics services and both code boxes) is left out of
  * previews and of visits by anyone signed in to the admin, so only visitors
  * are counted. Verification tags are always included.
+ *
+ * The comments code isn't tracking: it's placed under the posts of blogs that
+ * show comments (see Entry::commentsHtml()), for admins too, so they can
+ * answer, and whether or not tracking is turned off.
  */
 #[Fillable([
     'tracking_off',
@@ -23,6 +27,7 @@ use Illuminate\Database\Eloquent\Model;
     'bing_verification',
     'head_code',
     'footer_code',
+    'comments_code',
 ])]
 class AnalyticsSettings extends Model
 {

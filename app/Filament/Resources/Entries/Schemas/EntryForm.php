@@ -6,6 +6,7 @@ use App\BlogColumns;
 use App\EntryLayout;
 use App\EntryStatus;
 use App\EntryType;
+use App\Models\AnalyticsSettings;
 use App\Models\Entry;
 use App\Models\Image;
 use App\Models\Theme;
@@ -100,6 +101,9 @@ class EntryForm
                         Section::make('Search engines & sharing')
                             ->collapsible()
                             ->schema([
+                                Toggle::make('hide_from_search_engines')
+                                    ->label('Hide from search engines')
+                                    ->helperText('Asks search engines not to list this page, and leaves it out of the sitemap. Visitors can still open it, and it stays in the menu and its blog\'s list.'),
                                 TextInput::make('meta_description')
                                     ->maxLength(255),
                                 TextInput::make('meta_keywords')
@@ -170,6 +174,13 @@ class EntryForm
                                     // From the entry, as the switch has already turned "never set" into off
                                     ->formatStateUsing(fn (bool $state, ?Entry $record): bool => $record?->showsPublishDate() ?? $state)
                                     ->helperText('Under the title, on the site. A post shows it in its blog\'s list too. Posts show it unless switched off; pages don\'t unless switched on.'),
+                                Toggle::make('allow_comments')
+                                    ->label('Allow comments')
+                                    ->default(true)
+                                    ->visible(fn (Get $get): bool => self::isPost($get))
+                                    ->helperText(fn (Get $get): string => self::blogShowsComments($get)
+                                        ? 'Shows the comments below this post. Switch off to leave them out of this one post.'
+                                        : 'Comments are off for this whole blog. Turn them on in the blog\'s settings.'),
                             ]),
                         Section::make('Layout')
                             ->schema([
@@ -204,6 +215,11 @@ class EntryForm
                                     ->selectablePlaceholder(false)
                                     ->required(fn (Get $get): bool => self::isBlog($get))
                                     ->helperText('How many columns of posts to show. On smaller screens, 3 columns become 2, and phones always show 1.'),
+                                Toggle::make('show_comments')
+                                    ->label('Show comments on posts')
+                                    ->helperText(fn (): string => filled(AnalyticsSettings::current()->comments_code)
+                                        ? 'Shows the comments service from the Analytics screen below each post. A post can be left out with its own "Allow comments" switch.'
+                                        : 'No comments code yet: paste one on the Analytics screen, under Other services. Until then, no comments are shown.'),
                             ]),
                         Section::make('Menu')
                             ->hidden(fn (Get $get): bool => self::isPost($get))
@@ -334,6 +350,15 @@ class EntryForm
         $type = $get('type');
 
         return $type === EntryType::Post || $type === EntryType::Post->value;
+    }
+
+    /**
+     * Whether the blog chosen for a post shows comments on its posts.
+     */
+    private static function blogShowsComments(Get $get): bool
+    {
+        return filled($get('blog_id'))
+            && (bool) Entry::query()->whereKey($get('blog_id'))->value('show_comments');
     }
 
     private static function isBlog(Get $get): bool

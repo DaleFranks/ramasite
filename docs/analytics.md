@@ -23,7 +23,7 @@ So to check that tracking works, open your site in a private (incognito) window,
 
 The "page not found" page is tracked, so broken links show up in your analytics.
 
-**Turn off tracking** stops all of it, including the code boxes below, without clearing anything. Switch it back on to carry on as before. Search engine verification stays either way.
+**Turn off tracking** stops all of it, including the head code and footer code boxes below, without clearing anything. Switch it back on to carry on as before. Search engine verification and comments stay either way.
 
 ## Search engine verification
 
@@ -42,3 +42,38 @@ For Plausible, Fathom, Matomo and similar services, paste the snippet they give 
 - **Footer code** goes at the very end of every page, just before `</body>`. Some services, such as chat widgets, ask for it there.
 
 The code runs on every page exactly as pasted, so only paste code from a service you trust. If a page looks or works wrong afterwards, empty the box and save. Like the services above, this code is left out while you're signed in and from previews.
+
+## Comments
+
+RamaSite has no comments of its own, but it can show an outside service's comments below blog posts: Disqus, giscus, Hyvor Talk and similar. Nothing is stored on your site; the service keeps the comments and lets you moderate them.
+
+1. Sign up with the service and copy the code it gives you for your site.
+2. Paste it into **Comments code**, in the Other services box, and save.
+3. On each blog that should have comments, switch on **Show comments on posts** (in the blog's Blog box). See [Pages & Posts](pages-and-posts.md#comments).
+
+The comments appear below the "« Back to …" link of each post. They're shown to visitors and to you while signed in (so you can answer), but not on previews, and **Turn off tracking** doesn't affect them.
+
+Each post needs its own thread. Two fill-ins in the code are replaced for each post:
+
+- `{post-url}`: the post's address, on the site's main domain.
+- `{post-id}`: the post's number. It never changes, even if the post's address does, so a moved post keeps its comments.
+
+For Disqus, paste this, with your site's shortname (from Disqus's admin, under Settings → General) in place of `YOUR-SHORTNAME`:
+
+```html
+<div id="disqus_thread"></div>
+<script>
+    var disqus_config = function () {
+        this.page.url = '{post-url}';
+        this.page.identifier = '{post-id}';
+    };
+    (function () {
+        var d = document, s = d.createElement('script');
+        s.src = 'https://YOUR-SHORTNAME.disqus.com/embed.js';
+        s.setAttribute('data-timestamp', +new Date());
+        (d.head || d.body).appendChild(s);
+    })();
+</script>
+```
+
+Services that find the post by its address, such as giscus, need no fill-ins: paste their code as it is.

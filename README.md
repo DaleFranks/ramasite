@@ -17,7 +17,8 @@ What it does:
 - **Cards, modules and sliders** to build up pages without writing HTML
 - **Image and file libraries** where images, PDFs and other files can be replaced without touching the pages that use them, embedded YouTube videos, **forms** with stored submissions and email notifications, and **social links** that place rows of social media logos anywhere
 - **A Theme screen** for the logo, colors, a curated list of Google Fonts, headings, header, footer and an optional top bar, with no template code to edit
-- **Redirects** (added automatically when a page moves), an automatic **sitemap**, `robots.txt` and an **RSS feed** for each blog
+- **Redirects** (added automatically when a page moves), an automatic **sitemap**, `robots.txt`, an **RSS feed** for each blog, **structured data** on posts for search results, and a switch to **hide** any page from search engines
+- **Previous and next links** on posts, and **comments** from an outside service such as Disqus, turned on per blog
 - **Analytics and search engine verification**: Google Analytics, Tag Manager, Meta Pixel, Search Console and Bing from just an ID, or any other service's code, with your own visits left out
 - **Several admins**, optional **two-step login**, password reset by email, and HTTPS enforced on HTTPS sites
 - **One-click backups**, and the database updates itself after an upgrade

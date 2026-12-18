@@ -11,7 +11,9 @@ use Illuminate\Http\Response;
 /**
  * The sitemap search engines read to find every page, and the robots.txt that
  * points them to it. Both are built from what's published, so they're always
- * up to date with no settings to manage.
+ * up to date with no settings to manage. Pages hidden from search engines are
+ * left out of the sitemap but not blocked in robots.txt, as search engines
+ * must still read them to see their "don't index" tag.
  */
 class SitemapController extends Controller
 {
@@ -19,6 +21,7 @@ class SitemapController extends Controller
     {
         $entries = Entry::query()
             ->published()
+            ->where('hide_from_search_engines', false)
             ->where(fn (Builder $query): Builder => $query
                 ->where('type', '!=', EntryType::Post)
                 ->orWhereHas('blog', fn (Builder $blog): Builder => $blog->published()))

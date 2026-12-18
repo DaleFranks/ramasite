@@ -191,6 +191,64 @@ class SiteTest extends TestCase
             ->assertSee('Back to News');
     }
 
+    public function test_a_post_links_to_the_older_and_newer_published_posts_in_its_blog(): void
+    {
+        $blog = Entry::factory()->blog()->published()->create(['slug' => 'news']);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'oldest', 'title' => 'Oldest post', 'published_at' => now()->subWeeks(3)]);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'older', 'title' => 'Older post', 'published_at' => now()->subWeeks(2)]);
+        Entry::factory()->post($blog)->create(['slug' => 'draft', 'title' => 'Draft post', 'published_at' => now()->subDays(10)]);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'middle', 'title' => 'Middle post', 'published_at' => now()->subWeek()]);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'newer', 'title' => 'Newer post', 'published_at' => now()->subDay()]);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'scheduled', 'title' => 'Scheduled post', 'published_at' => now()->addDay()]);
+        Entry::factory()->post()->published()->create(['title' => 'Post in another blog', 'published_at' => now()->subDays(3)]);
+
+        $this->get('/news/middle')
+            ->assertOk()
+            ->assertSeeInOrder(['/news/older"', '&laquo; Previous', 'Older post', '/news/newer"', 'Next &raquo;', 'Newer post', 'Back to'], false)
+            ->assertDontSee('Draft post')
+            ->assertDontSee('Scheduled post')
+            ->assertDontSee('Post in another blog');
+    }
+
+    public function test_the_oldest_and_newest_posts_link_only_one_way(): void
+    {
+        $blog = Entry::factory()->blog()->published()->create(['slug' => 'news']);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'first', 'title' => 'First post', 'published_at' => now()->subWeek()]);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'second', 'title' => 'Second post', 'published_at' => now()->subDay()]);
+
+        $this->get('/news/first')
+            ->assertSee('Next &raquo;', false)
+            ->assertSee('Second post')
+            ->assertDontSee('&laquo; Previous', false);
+
+        $this->get('/news/second')
+            ->assertSee('&laquo; Previous', false)
+            ->assertSee('First post')
+            ->assertDontSee('Next &raquo;', false);
+    }
+
+    public function test_a_blogs_only_post_has_no_previous_or_next_links(): void
+    {
+        $blog = Entry::factory()->blog()->published()->create(['slug' => 'news']);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'launch']);
+
+        $this->get('/news/launch')
+            ->assertOk()
+            ->assertDontSee('class="post-nav"', false);
+    }
+
+    public function test_posts_with_the_same_date_still_link_to_each_other(): void
+    {
+        $date = now()->subDay();
+        $blog = Entry::factory()->blog()->published()->create(['slug' => 'news']);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'first', 'title' => 'First post', 'published_at' => $date]);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'second', 'title' => 'Second post', 'published_at' => $date]);
+        Entry::factory()->post($blog)->published()->create(['slug' => 'third', 'title' => 'Third post', 'published_at' => $date]);
+
+        $this->get('/news/second')
+            ->assertSeeInOrder(['&laquo; Previous', 'First post', 'Next &raquo;', 'Third post'], false);
+    }
+
     public function test_a_post_in_an_unpublished_blog_is_not_shown(): void
     {
         $blog = Entry::factory()->blog()->create(['slug' => 'news', 'status' => EntryStatus::Draft]);

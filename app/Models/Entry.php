@@ -38,13 +38,16 @@ use League\CommonMark\Extension\Attributes\AttributesExtension;
     'status',
     'published_at',
     'show_publish_date',
+    'allow_comments',
     'nav_order',
     'menu_label',
     'posts_per_page',
     'posts_columns',
+    'show_comments',
     'parent_id',
     'meta_description',
     'meta_keywords',
+    'hide_from_search_engines',
     'featured_image',
     'author_id',
 ])]
@@ -80,6 +83,9 @@ class Entry extends Model
         'status' => 'draft',
         'layout' => 'standard',
         'posts_columns' => 'automatic',
+        'hide_from_search_engines' => false,
+        'show_comments' => false,
+        'allow_comments' => true,
     ];
 
     protected static function booted(): void
@@ -142,6 +148,9 @@ class Entry extends Model
             'show_title' => 'boolean',
             'published_at' => 'datetime',
             'show_publish_date' => 'boolean',
+            'hide_from_search_engines' => 'boolean',
+            'show_comments' => 'boolean',
+            'allow_comments' => 'boolean',
             'nav_order' => 'integer',
             'posts_per_page' => 'integer',
             'posts_columns' => BlogColumns::class,
@@ -421,6 +430,44 @@ class Entry extends Model
     }
 
     /**
+     * The post described for search engines as structured data (a schema.org
+     * BlogPosting, written into the page as JSON-LD), so search results can
+     * show its title, picture, date and author. The dates are left out when the
+     * post hides its publish date, so search engines don't show what the site
+     * doesn't. With no author on record, the site is named as the author.
+     *
+     * @param  array{url: string, width: ?int, height: ?int}|null  $image  the post's picture for sharing
+     * @return array<string, mixed>
+     */
+    public function structuredData(?array $image, Theme $theme): array
+    {
+        $site = [
+            '@type' => 'Organization',
+            'name' => $theme->site_name,
+            'url' => SiteAddress::canonicalRoot().'/',
+        ];
+        $showsDates = $this->showsPublishDate();
+        $authorName = $this->author?->name;
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'BlogPosting',
+            'headline' => $this->title,
+            'url' => $this->canonicalUrl(),
+            'mainEntityOfPage' => $this->canonicalUrl(),
+            'image' => $image['url'] ?? null,
+            'description' => filled($this->meta_description) ? $this->meta_description : null,
+            'datePublished' => $showsDates ? ($this->published_at ?? $this->created_at)?->toAtomString() : null,
+            'dateModified' => $showsDates ? $this->updated_at?->toAtomString() : null,
+            'author' => filled($authorName) ? ['@type' => 'Person', 'name' => $authorName] : $site,
+            'publisher' => array_filter([
+                ...$site,
+                'logo' => $theme->logoUrl() !== null ? SiteAddress::canonicalOrigin().$theme->logoUrl() : null,
+            ]),
+        ], fn (mixed $value): bool => $value !== null);
+    }
+
+    /**
      * The address of each post's featured (or else first) image, for the
      * pictures in a blog feed, keyed by post id. Library images are found in
      * one query; a post whose image isn't in the library (or has none) is left out.
@@ -510,6 +557,79 @@ class Entry extends Model
     public function posts(): HasMany
     {
         return $this->hasMany(Entry::class, 'blog_id');
+    }
+
+    /**
+     * The comments service's code for this post, with {post-url} and
+     * {post-id} filled in so each post has its own thread, or nothing when the
+     * post shows no comments. Its blog's switch and its own must both be on,
+     * and a comments code pasted on the Analytics screen. The id never changes,
+     * so a post that moves keeps its comments.
+     */
+    public function commentsHtml(): ?string
+    {
+        if ($this->type !== EntryType::Post || ! $this->allow_comments || ! $this->blog?->show_comments) {
+            return null;
+        }
+
+        $code = AnalyticsSettings::current()->comments_code;
+
+        if (blank($code)) {
+            return null;
+        }
+
+        return strtr($code, [
+            '{post-url}' => $this->canonicalUrl(),
+            '{post-id}' => (string) $this->id,
+        ]);
+    }
+
+    /**
+     * The published post before this one in its blog: the next older one, in
+     * the order the blog lists them, or nothing if this is the oldest.
+     */
+    public function previousPost(): ?Entry
+    {
+        return $this->adjacentPost(isNewer: false);
+    }
+
+    /**
+     * The published post after this one in its blog: the next newer one, in
+     * the order the blog lists them, or nothing if this is the newest.
+     */
+    public function nextPost(): ?Entry
+    {
+        return $this->adjacentPost(isNewer: true);
+    }
+
+    /**
+     * The published post next to this one in its blog, older or newer, by the
+     * date the blog lists them by. Posts with the same date are taken in the
+     * order they were added, so none is skipped.
+     */
+    private function adjacentPost(bool $isNewer): ?Entry
+    {
+        if ($this->type !== EntryType::Post || $this->blog_id === null) {
+            return null;
+        }
+
+        $date = $this->published_at ?? $this->created_at;
+        $operator = $isNewer ? '>' : '<';
+        $direction = $isNewer ? 'asc' : 'desc';
+
+        return Entry::query()
+            ->where('blog_id', $this->blog_id)
+            ->published()
+            ->where(function (Builder $query) use ($date, $operator): void {
+                $query->whereRaw("coalesce(published_at, created_at) {$operator} ?", [$date])
+                    ->orWhere(function (Builder $query) use ($date, $operator): void {
+                        $query->whereRaw('coalesce(published_at, created_at) = ?', [$date])
+                            ->where('id', $operator, $this->id);
+                    });
+            })
+            ->orderByRaw("coalesce(published_at, created_at) {$direction}")
+            ->orderBy('id', $direction)
+            ->first(['id', 'title', 'path']);
     }
 
     /**

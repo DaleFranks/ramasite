@@ -54,7 +54,7 @@ class Analytics extends Page
                     ->schema([
                         Toggle::make('tracking_off')
                             ->label('Turn off tracking')
-                            ->helperText('Stops the analytics and the code below on every page, without clearing them. Verification stays.')
+                            ->helperText('Stops the analytics, the head code and the footer code on every page, without clearing them. Verification and comments stay.')
                             ->columnSpanFull(),
                         $this->idInput(
                             'google_analytics_id',
@@ -114,6 +114,12 @@ class Analytics extends Page
                         Textarea::make('footer_code')
                             ->label('Footer code')
                             ->helperText('Added at the very end of every page, just before </body>. For services that ask for it there, such as chat widgets.')
+                            ->rows(6)
+                            ->maxLength(20000)
+                            ->extraInputAttributes(['class' => 'font-mono']),
+                        Textarea::make('comments_code')
+                            ->label('Comments code')
+                            ->helperText('For Disqus, giscus, Hyvor Talk and similar services. Shown below each post, in blogs with "Show comments on posts" switched on, to visitors and to you while signed in. In the code, {post-url} is replaced with the post\'s address and {post-id} with its number, so each post keeps its own comments.')
                             ->rows(6)
                             ->maxLength(20000)
                             ->extraInputAttributes(['class' => 'font-mono']),

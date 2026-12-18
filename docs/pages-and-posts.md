@@ -14,6 +14,7 @@ Everything with its own address on the site is listed here. There are three type
 - **Slug**: the page's address. It's filled in from the title as you type, and numbered if that address is taken (`about-2`). Pages and blogs can use slashes to sit "under" another address, such as `services/design`. A post's slug is just its own part.
 - **Content**: written in Markdown, with shortcodes. See [Writing content](writing-content.md).
 - **Search engines & sharing**:
+  - **Hide from search engines**: asks search engines not to list the page, and leaves it out of the sitemap. Useful for a "thank you" page after a form, a page for one ad campaign, or a page shared only by its link. Visitors can still open it, and it stays in the menu, in its blog's list and in the blog's feed. Search engines still follow the page's links. Hiding a blog hides only the blog's own page; each post has its own switch. A page that's already in search results drops out the next time the search engine visits it, which can take a few days or weeks.
   - an optional **description** and **keywords**. The description is often shown under the page's title in search results, and in link previews on social media.
   - **Featured image**: the picture shown when the page is shared on social media (Facebook, LinkedIn, X and others), and, for a post, on its card in the blog's list. Choose from the images in the page's own content; images in cards, modules and sliders placed on the page aren't offered. Left empty, the first image in the content is used, and a page with no images uses the logo. If the chosen image is later taken out of the content, the first image is used instead.
 
@@ -59,6 +60,16 @@ A blog's page shows its own content first, then its published posts as cards: ea
 
 - **Posts per page** (in the Blog box): how many posts are listed before going on to a next page. It starts at 9, which fills three rows of three.
 - **Columns** (in the Blog box): how the cards are arranged. **Automatic**, the starting choice, fits as many columns as the window has room for. You can instead choose 1, 2 or 3 columns. On smaller screens, 3 columns become 2, and phones always show 1.
+
+At the bottom of each post, above the "« Back to …" link, are links to the **previous** (older) and **next** (newer) published posts in the same blog, by title, so readers can keep reading. The oldest post has only a next link, the newest only a previous one. There's nothing to set up.
+
+Each post also carries **structured data** for search engines, hidden from visitors: its title, picture (the featured image, or else the first), description, publish and last-changed dates, author (the admin user who created it) and the site name and logo. Search engines can use it to show these in results. A post with **Show the publish date** off leaves its dates out, and a post hidden from search engines has none. There's nothing to set up; Google's [Rich Results Test](https://search.google.com/test/rich-results) shows what it finds on a post.
+
+### Comments
+
+Posts can show an outside service's comments (Disqus and the like) below the "« Back to …" link. Paste the service's code on the [Analytics](analytics.md#comments) screen, then switch on **Show comments on posts** in the Blog box of each blog that should have them. Until the code is pasted, the switch says so and nothing is shown.
+
+Every post in such a blog shows comments, unless its own **Allow comments** switch (in the Publishing box) is off. Switching it off removes the comments from that post altogether, existing ones included; to keep them readable but stop new ones, close the thread in the service's own dashboard instead.
 
 ### RSS feed
 

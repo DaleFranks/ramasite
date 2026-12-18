@@ -606,6 +606,12 @@ body.nav-collapsed .nav-toggle {
     display: block;
 }
 
+/* Set by the script only while it measures whether the menu fits, so nothing animates */
+.site-header.is-measuring,
+.site-header.is-measuring * {
+    transition: none !important;
+}
+
 body.nav-collapsed .header-nav {
     position: absolute;
     top: 100%;
@@ -1758,6 +1764,55 @@ select:focus {
     border-top: 1px solid var(--color-border);
 }
 
+/* Previous and next posts in the same blog, above the "« Back to …" link */
+.post-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.post-nav-link {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: calc(50% - 0.75rem);
+    font-family: var(--font-family-body);
+    text-decoration: none;
+}
+
+.post-nav-next {
+    margin-left: auto;
+    text-align: right;
+}
+
+.post-nav-label {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+.post-nav-title {
+    font-weight: 600;
+    color: var(--color-primary);
+    transition: color var(--transition-fast);
+}
+
+.post-nav-link:hover .post-nav-title {
+    color: var(--color-primary-hover);
+}
+
+/* Narrow screens: one above the other, so long titles have room */
+@media (max-width: 576px) {
+    .post-nav {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .post-nav-link {
+        max-width: none;
+    }
+}
+
 .back-link {
     font-family: var(--font-family-body);
     font-weight: 600;
@@ -1768,6 +1823,11 @@ select:focus {
 
 .back-link:hover {
     color: var(--color-primary-hover);
+}
+
+/* An outside service's comments, below the "« Back to …" link */
+.post-comments {
+    margin-top: 3rem;
 }
 
 .blog-feed {

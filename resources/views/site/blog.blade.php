@@ -6,6 +6,7 @@
     :layout="$entry->layout"
     :canonical-url="$entry->canonicalUrl($posts->currentPage())"
     :preview-notice="$previewNotice"
+    :hidden-from-search-engines="$entry->hide_from_search_engines"
     :edit-url="$editUrl"
     :current-path="$entry->path"
 >

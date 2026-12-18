@@ -73,7 +73,14 @@ class EntryController extends Controller
 
         return match ($entry->type) {
             EntryType::Page => view('site.page', ['entry' => $entry, ...$preview]),
-            EntryType::Post => view('site.post', ['entry' => $entry, ...$preview]),
+            EntryType::Post => view('site.post', [
+                'entry' => $entry,
+                'previousPost' => $entry->previousPost(),
+                'nextPost' => $entry->nextPost(),
+                // Not on previews, where the service would start a thread for a post that isn't live
+                'commentsHtml' => $previewNotice === null ? $entry->commentsHtml() : null,
+                ...$preview,
+            ]),
             EntryType::Blog => $this->renderBlog($entry, $preview),
         };
     }

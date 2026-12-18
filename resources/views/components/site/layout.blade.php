@@ -7,6 +7,8 @@
     'shareImage' => null,
     'shareType' => 'website',
     'previewNotice' => null,
+    'hiddenFromSearchEngines' => false,
+    'article' => null,
     'canonicalUrl' => null,
     'editUrl' => null,
 ])
@@ -31,6 +33,9 @@
     <x-site.analytics :settings="$analytics" :tracks="$tracksThisVisit" place="head" />
     @if ($previewNotice)
         <meta name="robots" content="noindex, nofollow">
+    @elseif ($hiddenFromSearchEngines)
+        {{-- Links on the page are still followed; a canonical address alongside "noindex" would send mixed signals --}}
+        <meta name="robots" content="noindex">
     @elseif ($canonicalUrl)
         <link rel="canonical" href="{{ $canonicalUrl }}">
     @endif
@@ -56,6 +61,10 @@
         @endif
     @endif
     <meta name="twitter:card" content="{{ $shareImage ? 'summary_large_image' : 'summary' }}">
+    @if ($article && ! $previewNotice && ! $hiddenFromSearchEngines)
+        {{-- A post's details for search results; "<" is escaped, so nothing in it can close the script --}}
+        <script type="application/ld+json">{!! json_encode($article->structuredData($shareImage, $theme), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) !!}</script>
+    @endif
 
     @foreach ($feeds as $feed)
         <link rel="alternate" type="application/rss+xml" title="{{ $feed->title }}" href="{{ $feed->feedUrl() }}">
@@ -111,18 +120,23 @@
     <script>
         // Fold the menu into the menu button whenever the site name and menu don't
         // fit on one line, and always on narrow screens. Runs before the header is
-        // first shown, again once the web fonts have loaded, and when the window is
-        // resized. The fit is judged with the header at full height, so it never
-        // changes while scrolling.
+        // first shown, again once the web fonts have loaded, and when the window's
+        // width changes. The fit is judged with the header at full height, so it
+        // never changes while scrolling. Phones resize the window's height as their
+        // toolbars slide in and out during a scroll, so height-only resizes are
+        // ignored, and transitions are off while measuring, so the folded menu never
+        // fades into view (where a scrolling finger could tap it).
         (function () {
             var header = document.querySelector('.site-header');
             var container = header.querySelector('.header-container');
             var menu = header.querySelector('.nav-menu');
+            var lastWidth = window.innerWidth;
             var frame;
 
             function fitMenu() {
                 var wasScrolled = header.classList.contains('scrolled');
 
+                header.classList.add('is-measuring');
                 header.classList.remove('scrolled');
                 document.body.classList.remove('nav-collapsed');
 
@@ -132,6 +146,8 @@
 
                 document.body.classList.toggle('nav-collapsed', isCollapsed);
                 header.classList.toggle('scrolled', wasScrolled);
+                void header.offsetHeight;
+                header.classList.remove('is-measuring');
 
                 if (! isCollapsed) {
                     header.querySelector('.header-nav').classList.remove('open');
@@ -147,6 +163,11 @@
             }
 
             window.addEventListener('resize', function () {
+                if (window.innerWidth === lastWidth) {
+                    return;
+                }
+
+                lastWidth = window.innerWidth;
                 cancelAnimationFrame(frame);
                 frame = requestAnimationFrame(fitMenu);
             });
